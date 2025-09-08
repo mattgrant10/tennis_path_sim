@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tennis-path-sim"
+version = "0.1.0"
+description = "Projected path distributions for tennis (point→game→set→match) with diagnostics."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=2.0",
+  "numba>=0.60",
+  "scipy>=1.13",
+  "pandas>=2.2",
+  "matplotlib>=3.9",
+  "pydantic>=2.8",
+  "PyYAML>=6.0",
+  "typer>=0.12",
+  "rich>=13.7",
+  "tabulate>=0.9"
+]
+
+[project.optional-dependencies]
+mps = ["torch>=2.3"]
+
+[project.scripts]
+tennis-sim = "tennis_sim.cli:app"
+

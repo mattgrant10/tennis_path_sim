@@ -1,0 +1,27 @@
+seed: 42
+backend:
+  use_mps: true
+  chunk_size: 10000
+
+simulation:
+  level: "set"
+  N: 100000
+  best_of: 3
+  include_tiebreak: true
+  report_deuce_density: true
+
+params:
+  p_s: 0.65
+  p_r: 0.35
+  first_server: "A"
+  rotate_serve: true
+
+priors:
+  dirichlet_alpha: 1.0
+
+outputs:
+  outdir: "output"
+  save_figs: true
+  save_tables: true
+  show_plots: false
+
