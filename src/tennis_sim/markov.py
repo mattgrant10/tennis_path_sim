@@ -1,6 +1,10 @@
+from __future__ import annotations
 '''Game-level Markov chain model with exact computations'''
 
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 import numpy as np
 from typing import Union, Dict, Optional, Tuple
 from functools import lru_cache
@@ -32,7 +36,7 @@ class GameModel:
         common_p_values = np.linspace(0.45, 0.75, 31)
         
         for p in common_p_values:
-            self.cache[float(p)] = self._compute_exact_hold(p)
+            self.cache[(float(p), None)] = self._compute_exact_hold(p)
         
         logger.info(f"Precomputed {len(self.cache)} common hold probabilities")
     
@@ -48,9 +52,11 @@ class GameModel:
         deuce renewal computation.
         '''
         
-        if isinstance(p, torch.Tensor):
+        if torch is not None and isinstance(p, torch.Tensor):
             return self._prob_hold_vectorized(p)
         
+        if not 0 <= p <= 1:
+            raise ValueError("Invalid point probability")
         # Check cache for scalar
         cache_key = (float(p), serve_type)
         if cache_key in self.cache:
@@ -69,7 +75,7 @@ class GameModel:
     
     def _compute_exact_hold(self, p: float) -> float:
         '''
-        FIXED: Removed dubious alternative formula.
+        Win outright or reach deuce and solve the renewal equation.
         Using standard combinatorial formula with deuce renewal.
         '''
         
@@ -252,10 +258,10 @@ class GameModel:
         )
         
         # Test 2: Monotonicity
-        p_values = torch.linspace(0.3, 0.8, 100)
-        hold_probs = self._prob_hold_vectorized(p_values)
+        p_values = np.linspace(0.3, 0.8, 100)
+        hold_probs = np.array([self.prob_hold(p) for p in p_values])
         
-        is_monotonic = torch.all(hold_probs[1:] >= hold_probs[:-1])
+        is_monotonic = np.all(hold_probs[1:] >= hold_probs[:-1])
         tests_passed['monotonicity'] = is_monotonic.item()
         
         logger.info(f"Monotonicity test: {'✓ PASSED' if is_monotonic else '✗ FAILED'}")

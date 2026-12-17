@@ -4,7 +4,10 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Dict, Tuple, Iterable, List, Optional
 import numpy as np
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 
 from tennis_sim.logging_utils import setup_logger
 
@@ -68,7 +71,10 @@ class SetModel:
             Dictionary mapping score strings to probabilities
         '''
         
-        # Check cache
+        if server_starts not in ("A", "B"):
+            raise ValueError("server_starts must be A or B")
+        if not all(0 <= p <= 1 for p in (h_A, h_B, tiebreak_A)):
+            raise ValueError("Invalid probability")
         cache_key = (h_A, h_B, server_starts, include_tiebreak, tiebreak_A)
         if cache_key in self.cache:
             return self.cache[cache_key]
@@ -96,7 +102,7 @@ class SetModel:
                 for server in ['A', 'B']:
                     state = (x, y, server)
                     
-                    if state not in dp or dp[state] < 1e-10:
+                    if state not in dp or dp[state] == 0:
                         continue
                     
                     prob = dp[state]
@@ -208,8 +214,8 @@ class SetModel:
         '''
         
         # Ensure tensors are on CPU for this computation
-        h_A_cpu = h_A.cpu().numpy() if isinstance(h_A, torch.Tensor) else h_A
-        h_B_cpu = h_B.cpu().numpy() if isinstance(h_B, torch.Tensor) else h_B
+        h_A_cpu = h_A.cpu().numpy() if torch is not None and isinstance(h_A, torch.Tensor) else h_A
+        h_B_cpu = h_B.cpu().numpy() if torch is not None and isinstance(h_B, torch.Tensor) else h_B
         
         h_A_cpu = np.asarray(h_A_cpu, dtype=float)
         h_B_cpu = np.asarray(h_B_cpu, dtype=float)
@@ -232,7 +238,7 @@ class SetModel:
             )
         
         # Convert back to tensor if input was tensor
-        if isinstance(h_A, torch.Tensor):
+        if torch is not None and isinstance(h_A, torch.Tensor):
             return torch.tensor(blowout_probs, device=h_A.device, dtype=h_A.dtype)
         else:
             return blowout_probs
